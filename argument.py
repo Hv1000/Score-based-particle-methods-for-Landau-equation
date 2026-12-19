@@ -65,7 +65,7 @@ def parse_arguments(cli_args=None):
     parser.add_argument("--T", type=float, help="final time")
     parser.add_argument("--t_0", type=float, help="initial time")
     parser.add_argument("--dt", type=float, help="time step (must divide T - t_0 evenly)")
-    parser.add_argument("--C", type=float, help="Landau collision kernel prefactor")
+    parser.add_argument("--C", type=float, help="Landau collision frequency")
     parser.add_argument("--gamma", type=float, help="kernel exponent (0 for Maxwell molecules, -3 for Coulomb)")
     parser.add_argument("--N", type=int, help="number of particles")
     parser.add_argument("--w", type=float, help="total mass (particle weight is w/N)")
