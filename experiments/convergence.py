@@ -16,6 +16,7 @@ from argument import parse_arguments
 import data
 from main import save_settings, simulate, step_count
 from model import Network
+from score import get_device
 
 
 def settings():
@@ -104,9 +105,7 @@ def final_entropy(initial, args, dt, device):
 
 
 def run_sweeps(args):
-    device = args.device
-    if device == "auto":
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = get_device()
     if args.study in ("N", "all"):
         exact = exact_entropy(args.T, args)
         trials = np.empty((len(args.N_values), args.repeats))

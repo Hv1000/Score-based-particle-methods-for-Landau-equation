@@ -9,12 +9,13 @@ import data
 import model
 
 
+def get_device():
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
 class ScoreLandau:
     def __init__(self, v, args, network_factory=model.Network):
-        device = getattr(args, "device", "auto")
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.device = torch.device(device)
+        self.device = get_device()
         self.args = args
         self.model_dir = Path(args.output) / "model"
         self.v = self._to_tensor(v)
