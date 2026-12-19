@@ -51,41 +51,57 @@ INITIAL_DATA_PRESETS = {
 
 def parse_arguments(cli_args=None):
     parser = argparse.ArgumentParser(
-        description="Score-based Landau particle experiments", argument_default=argparse.SUPPRESS
+        description="Run a Landau particle experiment with optional preset overrides.",
+        argument_default=argparse.SUPPRESS,
     )
-    parser.add_argument("--examples", dest="experiment", default="sec5.1", choices=PRESETS)
+    parser.add_argument(
+        "--examples", dest="experiment", default="sec5.1", choices=PRESETS,
+        help="paper section to reproduce (%(default)s by default)",
+    )
     parser.add_argument(
         "--initial_data", choices=sorted({name for name, _ in INITIAL_DATA_PRESETS}),
-        help="override the section's initial distribution",
+        help="BKW in 2D or 3D, bi-Maxwellian in 2D, Rosenbluth in 3D",
     )
     parser.add_argument("--T", type=float, help="final time")
-    parser.add_argument("--t_0", type=float)
-    parser.add_argument("--dt", type=float)
-    parser.add_argument("--C", type=float)
-    parser.add_argument("--gamma", type=float)
-    parser.add_argument("--N", type=int)
+    parser.add_argument("--t_0", type=float, help="initial time")
+    parser.add_argument("--dt", type=float, help="time step (must divide T - t_0 evenly)")
+    parser.add_argument("--C", type=float, help="Landau collision kernel prefactor")
+    parser.add_argument("--gamma", type=float, help="kernel exponent (0 for Maxwell molecules, -3 for Coulomb)")
+    parser.add_argument("--N", type=int, help="number of particles")
     parser.add_argument("--w", type=float, help="total mass (particle weight is w/N)")
-    parser.add_argument("--seed", type=int)
-    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
-    parser.add_argument("--dim_h", type=int)
-    parser.add_argument("--nTh", type=int, help="number of linear layers including the output layer")
-    parser.add_argument("--network_type", choices=["mlp", "resnet"])
-    parser.add_argument("--optimizer", choices=["Adam", "Adamax"])
-    parser.add_argument("--loss_type", choices=["ISM", "DSM", "ESM"], help="training after the initial explicit fit")
-    parser.add_argument("--lr_l2", type=float, help="learning rate for the initial score fit")
-    parser.add_argument("--max_l2_epoch", type=int, help="optional epoch limit for the initial fit")
-    parser.add_argument("--tol", type=float)
-    parser.add_argument("--lr_sm", type=float, help="learning rate for subsequent score matching")
-    parser.add_argument("--max_sm_epoch", type=int, help="score matching epochs per time step")
-    parser.add_argument("--noise_level", type=float, help="noise scale for DSM")
-    parser.add_argument("--noise_sample", type=int, help="DSM noise directions per particle and epoch")
-    parser.add_argument("--pairwise_computation", default="FULL", choices=["RBM", "FULL"])
-    parser.add_argument("--rbm_batch_size", type=int, default=1280)
+    parser.add_argument("--seed", type=int, help="random seed for particle sampling and PyTorch")
+
+    parser.add_argument("--dim_h", type=int, help="number of neurons per hidden layer")
+    parser.add_argument("--nTh", type=int, help="linear layers including the output layer (minimum 2)")
+    parser.add_argument("--network_type", choices=["mlp", "resnet"], help="score network architecture")
+    parser.add_argument("--optimizer", choices=["Adam", "Adamax"], help="optimizer for all training stages")
+    parser.add_argument(
+        "--loss_type", choices=["ISM", "DSM", "ESM"],
+        help="loss after t_0 (ESM requires bkw, gamma=0 and w=1)",
+    )
+    parser.add_argument("--lr_l2", type=float, help="learning rate for ESM, including the initial fit")
+    parser.add_argument("--max_l2_epoch", type=int, help="epoch limit per ESM fit (unlimited by default)")
+    parser.add_argument("--tol", type=float, help="stop ESM when relative squared score error <= tol")
+    parser.add_argument("--lr_sm", type=float, help="learning rate for ISM or DSM")
+    parser.add_argument("--max_sm_epoch", type=int, help="ISM or DSM epochs per time step")
+    parser.add_argument("--noise_level", type=float, help="standard deviation of the DSM perturbations")
+    parser.add_argument("--noise_sample", type=int, help="Gaussian directions per particle per DSM epoch")
+
+    parser.add_argument(
+        "--pairwise_computation", default="FULL", choices=["RBM", "FULL"],
+        help="all pairs (FULL, default) or random batches (RBM)",
+    )
+    parser.add_argument(
+        "--rbm_batch_size", type=int, default=1280,
+        help="particles per RBM batch (%(default)s by default)",
+    )
     parser.add_argument("--block_size", type=int, help="maximum number of query particles per block")
-    parser.add_argument("--output", type=Path, default=None, help="directory for this run")
-    parser.add_argument("--no-plot", action="store_true", default=False)
-    parser.add_argument("--plot-every", type=int, default=0, help="extra snapshot interval (0 disables)")
-    parser.add_argument("--save-every", type=int, default=0, help="checkpoint interval (0 saves final only)")
+    parser.add_argument("--output", type=Path, default=None, help="directory for results, plots and checkpoints")
+    parser.add_argument("--no-plot", action="store_true", default=False, help="skip all plots, including snapshots")
+    parser.add_argument("--plot-every", type=int, default=0, help="steps between snapshots (0 disables snapshots)")
+    parser.add_argument(
+        "--save-every", type=int, default=0, help="steps between checkpoints (0 saves final model only)",
+    )
 
     cli = parser.parse_args(cli_args)
     preset = PRESETS[cli.experiment].copy()
